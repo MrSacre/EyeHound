@@ -1,0 +1,35 @@
+id: tier-zero-sessions
+name: Tier Zero accounts with a session on a computer outside Tier Zero
+kind: alert
+severity: critical
+category: Tier Zero
+platforms:
+- ad
+items: edges
+group: holder
+exposure: true
+description: 'A Tier Zero account (a Domain Admin...) has a session on a computer outside Tier Zero: its credentials
+  are in that computer''s memory, so whoever administers it (its local admins, the readers of its LAPS password...)
+  can take them and become Tier Zero. One item per computer, with the Tier Zero accounts logged on it. Old sessions
+  are left out, since BloodHound CE keeps the sessions of every collection: by default those more than 7 days older
+  than the newest session of the computer''s domain (setting session_max_age under exposure in eyehound.yaml). The
+  severity comes from the computer''s exposure.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+  edges:
+  - HasSession
+cypher: |
+  MATCH p=(s:Computer)-[r:HasSession]->(t:Tag_Tier_Zero)
+  WHERE NOT s:Tag_Tier_Zero
+  AND {{fresh_session}}
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'Two cases. An ordinary computer (workstation, application server): Tier Zero accounts must not log on
+  there; stop it (a separate admin account per tier, logon restrictions such as "Deny log on" rights or
+  Authentication Policy Silos, Protected Users) and reboot or log off the session. A computer made for Tier Zero
+  administration (privileged access workstation, jump server): add it to Tier Zero in BloodHound and protect it as
+  such (only Tier Zero admins on it).'
+references:
+- https://bloodhound.specterops.io/resources/edges/has-session
+- https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model

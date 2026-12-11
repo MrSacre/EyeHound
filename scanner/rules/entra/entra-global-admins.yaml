@@ -1,0 +1,26 @@
+id: entra-global-admins
+name: Global Administrators
+kind: posture
+items: counts
+severity: low
+category: Entra
+platforms:
+- entra
+requires:
+  kinds:
+  - AZRole
+description: 'Principals holding the Global Administrator role (active or eligible), per tenant; a group holding the
+  role counts as one. Microsoft advises fewer than five, and at least two (break-glass).'
+cypher: |
+  MATCH (n:AZBase)-[:AZHasRole|AZRoleEligible]->(r:AZRole)
+  WHERE r.objectid STARTS WITH "62E90394-69F5-4237-9190-012177145E10"
+  AND {{fresh_node}}
+  RETURN r.tenantid AS environment, count(DISTINCT n) AS count
+remediation: Keep fewer than five Global Administrators, two of them cloud-only break-glass accounts; give the others least-privileged
+  roles, eligible through PIM rather than active.
+source:
+  library: BloodHound Query Library
+  name: Azure tenants with more than 5 Global Administrators
+  guid: d527c445-aa1b-41cb-9a19-98cb24854528
+  license: MIT
+  url: https://queries.specterops.io

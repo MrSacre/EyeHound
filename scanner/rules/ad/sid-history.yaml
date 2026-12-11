@@ -1,0 +1,24 @@
+id: sid-history
+name: Accounts with SID history
+kind: posture
+severity: low
+category: Hygiene
+platforms:
+- ad
+items: counts
+requires:
+  edges:
+  - HasSIDHistory
+description: 'Accounts carrying another account''s SID in their SID history (migrations): they get its rights. Counted per account (an account with several old SIDs counts once).'
+cypher: |
+  MATCH (n:Base)-[:HasSIDHistory]->(:Base)
+  WHERE {{fresh_node}}
+  RETURN n.domain AS environment, count(DISTINCT n) AS count
+remediation: Once the migration is over, clear the account's sIDHistory (Set-ADUser <account> -Remove @{sIDHistory='<SID>'}) and keep
+  SID filtering on the trusts.
+source:
+  library: BloodHound Query Library
+  name: Accounts with SID History
+  guid: 8172d52c-a975-49bd-9180-5b6efc59c9ab
+  license: MIT
+  url: https://queries.specterops.io

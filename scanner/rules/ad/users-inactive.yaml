@@ -1,0 +1,28 @@
+id: users-inactive
+name: Enabled users inactive
+kind: posture
+items: counts
+severity: low
+category: Hygiene
+platforms:
+- ad
+params:
+  days: 180
+description: Enabled users with no logon for {{days}} days (created before that), built-in Administrator left out.
+cypher: |
+  MATCH (n:User)
+  WHERE n.enabled = true
+  AND n.lastlogontimestamp < (datetime().epochseconds - ({{days}} * 86400))
+  AND n.lastlogon < (datetime().epochseconds - ({{days}} * 86400))
+  AND n.whencreated < (datetime().epochseconds - ({{days}} * 86400))
+  AND NOT n.objectid ENDS WITH '-500'
+  AND {{fresh_node}}
+  RETURN n.domain AS environment, count(n) AS count
+remediation: 'Disable the accounts nobody uses (after checking with their owners), then delete them after a retention period. A service
+  account that never logs on interactively may show here: check its last use first.'
+source:
+  library: BloodHound Query Library
+  name: Enabled users inactive for 180 days
+  guid: 71972f3c-b32d-4023-a841-5cc8cc1c1867
+  license: MIT
+  url: https://queries.specterops.io

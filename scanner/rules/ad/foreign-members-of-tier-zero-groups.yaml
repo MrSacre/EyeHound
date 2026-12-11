@@ -1,0 +1,30 @@
+id: foreign-members-of-tier-zero-groups
+name: Foreign domain members of Tier Zero groups
+kind: alert
+severity: high
+category: Tier Zero
+platforms:
+- ad
+items: edges
+ignore_edges: []
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Principals of another domain directly in a Tier Zero group: that domain''s admins control this one.
+  The forest root''s Enterprise Admins in a domain of the same forest are left out: AD puts them in every domain''s
+  Administrators, and they control the whole forest anyway. The root''s Domain Admins there stay (not a default).'
+cypher: |
+  MATCH p=(s:Base)-[:MemberOf]->(t:Group)
+  WHERE s.domainsid <> t.domainsid
+  AND (t:Tag_Tier_Zero)
+  AND NOT (s.objectid ENDS WITH "-519"
+  AND (:Domain {objectid: s.domainsid})-[:SameForestTrust*1..]-(:Domain {objectid: t.domainsid}))
+  RETURN p
+  LIMIT {{max_items}}
+remediation: Remove foreign members from Tier Zero groups, or treat their domain as Tier Zero.
+source:
+  library: BloodHound Query Library
+  name: Foreign principals in Tier Zero groups
+  guid: bf8701bb-964f-484e-98e9-6a5dc9a0b35f
+  license: MIT
+  url: https://queries.specterops.io

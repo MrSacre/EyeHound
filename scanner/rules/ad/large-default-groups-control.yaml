@@ -1,0 +1,42 @@
+id: large-default-groups-control
+name: Large default groups with outbound control
+kind: alert
+severity: high
+category: Large default groups
+platforms:
+- ad
+items: edges
+group: holder
+ignore_edges:
+- MemberOf
+- ClaimSpecialIdentity
+description: 'Everyone, Authenticated Users, Domain Users, Domain Computers, Users, Guests or Anonymous (or a group
+  they are nested in, like Pre-Windows 2000 Compatible Access) hold an attack path edge: every account of the domain
+  has it. Only targets outside Tier Zero: an edge into Tier Zero, or into a container / GPO holding Tier Zero, is a
+  critical item of tier-zero-choke-points / tier-zero-container-control. One finding per group, kind of right and
+  domain, with every object it reaches.'
+params:
+  large_default_groups:
+  - -S-1-1-0
+  - -S-1-5-11
+  - -S-1-5-32-545
+  - -S-1-5-32-546
+  - -S-1-5-7
+  - '-513'
+  - '-515'
+cypher: |
+  MATCH p=(n:Group)-[:MemberOf*0..]->(:Group)-[r:{{traversable_edges}}]->(m:Base)
+  WHERE any(sid IN {{large_default_groups}} WHERE n.objectid ENDS WITH sid)
+  AND NOT type(r) IN ["MemberOf", "ClaimSpecialIdentity"]
+  AND NOT m:Tag_Tier_Zero
+  AND NOT (m)-[:Contains*1..]->(:Tag_Tier_Zero)
+  AND NOT (m:GPO AND (m)-[:GPLink]->()-[:Contains*0..]->(:Tag_Tier_Zero))
+  RETURN p
+  LIMIT {{max_items}}
+remediation: Remove the right from the large group; grant it to a dedicated group instead.
+source:
+  library: BloodHound Query Library
+  name: Large default groups with outbound control
+  guid: a334f21a-3d7f-448e-b7ea-1465a3127bce
+  license: MIT
+  url: https://queries.specterops.io

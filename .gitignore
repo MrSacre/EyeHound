@@ -1,0 +1,15 @@
+.env
+eyehound.env
+*.db
+*.db-wal
+*.db-shm
+out/
+__pycache__/
+.pytest_cache/
+.soar.json
+
+/config/
+
+# the collector's settings (they can hold a BloodHound key) and its collections, if you run it from the clone
+collector/collector.json
+collector/output/

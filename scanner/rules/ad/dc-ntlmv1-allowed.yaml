@@ -1,0 +1,24 @@
+id: dc-ntlmv1-allowed
+name: Domain controllers allowing NTLMv1 or LM
+kind: alert
+severity: high
+category: NTLM relay
+platforms:
+- ad
+description: 'Domain controllers whose LmCompatibilityLevel is not 5: NTLMv1 / LM responses are accepted and can
+  be cracked or relayed.'
+cypher: |
+  MATCH (dc:Computer)
+  WHERE dc.isdc = true
+  AND dc.lmcompatibilitylevel IS NOT NULL
+  AND NOT dc.lmcompatibilitylevel = 5
+  RETURN dc
+  LIMIT {{max_items}}
+remediation: 'Set ''Network security: LAN Manager authentication level'' to ''Send NTLMv2 response only. Refuse LM & NTLM''
+  on the domain controllers, once no client needs NTLMv1.'
+source:
+  library: BloodHound Query Library
+  name: Domain Controllers allowing NTLMv1 or LM authentication
+  guid: 4b42513c-f89d-47ff-8d98-908af49d2b48
+  license: MIT
+  url: https://queries.specterops.io

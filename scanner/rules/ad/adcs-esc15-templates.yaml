@@ -1,0 +1,41 @@
+id: adcs-esc15-templates
+name: Version 1 templates with a supplied subject enrollable outside Tier Zero (ESC15)
+kind: alert
+severity: critical
+category: ADCS
+platforms:
+- ad
+items: edges
+group: holder
+exposure: true
+edge_label: ESC15
+description: 'Principals outside Tier Zero that can enroll in a published schema version 1 template where the enrollee
+  supplies the subject, with no manager approval, on a CA trusted for authentication (ESC15, "EKUwu"): on an unpatched
+  CA they add the Client Authentication policy themselves and get a certificate as any account, a domain admin
+  included. BloodHound has no edge for ESC15: this rule reads the template properties it collects (the default
+  WebServer template is the usual case). One item per holder and right; the severity comes from its exposure.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+  - CertTemplate
+cypher: |
+  MATCH p=(s:Base)-[:Enroll|AllExtendedRights]->(c:CertTemplate)
+  WHERE NOT s:Tag_Tier_Zero
+  AND c.enrolleesuppliessubject = true
+  AND c.authenticationenabled = false
+  AND c.requiresmanagerapproval = false
+  AND c.schemaversion = 1
+  AND (c)-[:PublishedTo]->(:EnterpriseCA)-[:TrustedForNTAuth]->(:NTAuthStore)
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'Install the CA patch of November 2024 (CVE-2024-49019); remove the enrollment right from broad groups,
+  or require manager approval; unpublish the template if unused, or replace it with a version 2 copy.'
+references:
+- https://trustedsec.com/blog/ekuwu-not-just-another-ad-cs-esc
+- https://msrc.microsoft.com/update-guide/vulnerability/CVE-2024-49019
+source:
+  library: BloodHound Query Library
+  name: Enrollment rights on published ESC15 certificate templates
+  guid: 78d59fe1-e1a0-4813-adc9-c3c96ac08b66
+  license: MIT
+  url: https://queries.specterops.io

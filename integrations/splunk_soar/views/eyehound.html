@@ -1,0 +1,72 @@
+{% extends 'widgets/widget_template.html' %}
+{% load custom_template %}
+
+{% block title1 %}{{ title1 }}{% endblock %}
+{% block title2 %}{{ title2 }}{% endblock %}
+{% block custom_tools %}{% endblock %}
+
+{% block widget_content %}
+<style>
+  /* colors follow the SOAR theme (light or dark): only the text color and see-through borders */
+  .eyehound { overflow: auto; width: 100%; height: 100%; padding: 0 10px; font-size: 12px; }
+  .eyehound .eh-result { margin-bottom: 14px; }
+  .eyehound .eh-message { margin: 6px 0; opacity: 0.8; }
+  .eyehound .eh-failed { color: #e05a4f; opacity: 1; }
+  .eyehound .eh-card { margin: 8px 0 14px; }
+  .eyehound .eh-card h3 { font-size: 15px; margin: 10px 0 6px; }
+  .eyehound .eh-card h4 { font-size: 13px; margin: 10px 0 4px; }
+  .eyehound .eh-line { margin: 3px 0; overflow-wrap: anywhere; }
+  .eyehound table { border-collapse: collapse; width: 100%; margin-bottom: 6px; }
+  .eyehound th, .eyehound td { border: 1px solid rgba(128, 128, 128, 0.4); padding: 4px 8px; text-align: left;
+                               vertical-align: top; overflow-wrap: anywhere; }
+  .eyehound th { text-transform: uppercase; font-size: 11px; opacity: 0.85; }
+  .eyehound details { margin: 0 0 8px; }
+  .eyehound summary { cursor: pointer; opacity: 0.85; margin: 2px 0 6px; }
+</style>
+<div class="eyehound">
+  {% for result in results %}
+  <div class="eh-result">
+    <p class="eh-message{% if result.failed %} eh-failed{% endif %}">
+      {% if result.identifier %}<b>{{ result.identifier }}</b>: {% endif %}{{ result.message }}
+    </p>
+    {% for card in result.cards %}
+    <div class="eh-card">
+      {% if card.title %}<h3>{{ card.title }}</h3>{% endif %}
+      {% for line in card.lines %}
+      <p class="eh-line"><b>{{ line.0 }}</b>: {{ line.1 }}</p>
+      {% endfor %}
+      {% for table in card.tables %}
+      <h4>{{ table.title }}</h4>
+      {% if table.rows %}
+      <table>
+        <thead><tr>{% for header in table.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in table.rows %}
+          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if table.more_rows %}
+      <details>
+        <summary>{{ table.more_rows|length }} more</summary>
+        <table>
+          <thead><tr>{% for header in table.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in table.more_rows %}
+            <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+      {% endif %}
+      {% if table.note %}<p class="eh-line">{{ table.note }}</p>{% endif %}
+      {% else %}
+      <p class="eh-line">none</p>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

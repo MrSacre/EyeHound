@@ -1,0 +1,25 @@
+id: tier-zero-unsupported-os
+name: Tier Zero computers on an unsupported OS
+kind: alert
+severity: high
+category: Tier Zero
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: Tier Zero computers on Windows 2000 / 2003 / 2008 / 2012, XP, Vista, 7, 8 or NT.
+cypher: |
+  MATCH (c:Computer)
+  WHERE (c:Tag_Tier_Zero)
+  AND ANY(v IN ["2000", "2003", "2008", "2012", "XP", "VISTA", "WINDOWS 7", "WINDOWS 8", "WINDOWS NT"]
+    WHERE toUpper(c.operatingsystem) CONTAINS v)
+  RETURN c
+  LIMIT {{max_items}}
+remediation: Upgrade or retire the computer.
+source:
+  library: BloodHound Query Library
+  name: Tier Zero computers with unsupported operating systems
+  guid: a87b558c-5746-4a90-9f83-c86e7b924a52
+  license: MIT
+  url: https://queries.specterops.io

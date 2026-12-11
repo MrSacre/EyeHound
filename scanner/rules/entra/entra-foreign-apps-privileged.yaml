@@ -1,0 +1,35 @@
+id: entra-foreign-apps-privileged
+name: Third-party apps with Entra admin roles or directory-wide Graph permissions
+kind: alert
+severity: high
+category: Entra
+platforms:
+- entra
+items: edges
+group: holder
+requires:
+  kinds:
+  - AZServicePrincipal
+params:
+  # Microsoft's own tenants (Microsoft Services, Microsoft): their apps are in every tenant
+  trusted_owners:
+  - F8CDEF31-A31E-4B4A-93E4-5F571E91255A
+  - 72F988BF-86F1-41AF-91AB-2D7CD011DB47
+description: 'Service principals of apps owned by another organization (multi-tenant apps, not Microsoft''s) holding
+  an Entra admin role or a Microsoft Graph permission that writes the whole directory (roles, app role assignments,
+  groups, service principals): whoever controls the app in its home tenant uses those rights in yours.'
+cypher: |
+  MATCH p=(sp:AZServicePrincipal)-[:AZHasRole|AZMGGroupMember_ReadWrite_All|AZMGServicePrincipalEndpoint_ReadWrite_All|AZMGAppRoleAssignment_ReadWrite_All|AZMGGroup_ReadWrite_All|AZMGDirectory_ReadWrite_All|AZMGRoleManagement_ReadWrite_Directory]->()
+  WHERE sp.appownerorganizationid CONTAINS "-"
+  AND toUpper(sp.appownerorganizationid) <> toUpper(sp.tenantid)
+  AND NOT toUpper(sp.appownerorganizationid) IN {{trusted_owners}}
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'Check that the app and its publisher are known and the rights needed; remove the role or Graph
+  permission, or the app (Enterprise applications), otherwise.'
+source:
+  library: BloodHound Query Library
+  name: Foreign Service Principals With an EntraID Admin Role
+  guid: b6235820-4e0d-4dfa-af5b-729b5644feb5
+  license: MIT
+  url: https://queries.specterops.io

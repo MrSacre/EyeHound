@@ -1,0 +1,34 @@
+id: tier-zero-choke-points
+name: Non-Tier Zero principals with control of Tier Zero
+kind: alert
+severity: critical
+category: Tier Zero
+platforms:
+- ad
+- entra
+items: edges
+group: holder
+exposure: true
+description: 'A principal outside Tier Zero holds an attack path edge (GenericAll, WriteDacl, DCSync, AdminTo, ADCS
+  ESC...) straight into a Tier Zero object. One item per holder and edge kind (with the Tier Zero objects it reaches).
+  Containers (OU, container, BUILTIN) holding a Tier Zero
+  object and GPOs linked to them are Tier Zero too (SpecterOps): their Contains / GPLink edges are not choke points, and
+  the control of such a container is the rule tier-zero-container-control. Large default groups (Domain Users,
+  Authenticated Users...) are kept: their edges into Tier Zero give the path to every account of the domain;
+  their rights on other objects are the rule large-default-groups-control. Two edges have their own rule, with
+  their own remediation: Tier Zero sessions on computers outside Tier Zero (tier-zero-sessions) and certificate
+  authority hosts outside Tier Zero (tier-zero-untagged-ca-hosts).'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+cypher: |
+  MATCH p=(s)-[r:{{traversable_edges}}]->(t:Tag_Tier_Zero)
+  WHERE NOT s:Tag_Tier_Zero
+  AND NOT (s)-[:Contains*1..]->(:Tag_Tier_Zero)
+  AND NOT (s:GPO AND (s)-[:GPLink]->()-[:Contains*0..]->(:Tag_Tier_Zero))
+  AND type(r) <> "MemberOf"
+  AND type(r) <> "HasSession"
+  AND type(r) <> "GoldenCert"
+  RETURN p
+  LIMIT {{max_items}}
+remediation: Remove the right, or move the holder into Tier Zero if it really needs it (and protect it as such).

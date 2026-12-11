@@ -1,0 +1,19 @@
+id: tier-zero-principals
+name: Tier Zero principals
+kind: posture
+severity: info
+category: Tier Zero
+platforms:
+- ad
+- entra
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Every Tier Zero user, computer and group: its size over time, and who joined or left it.'
+cypher: |
+  MATCH (n:Tag_Tier_Zero)
+  WHERE n:User OR n:Computer OR n:Group OR n:AZUser OR n:AZGroup
+  RETURN n
+  LIMIT {{max_items}}
+remediation: 'Review who is in Tier Zero: take out the accounts and groups that do not need it. Each one left must be protected as
+  Tier Zero (separate admin account, Protected Users, logon on Tier Zero computers only).'

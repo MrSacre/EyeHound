@@ -1,0 +1,26 @@
+id: dc-upn-certificate-mapping
+name: Domain controllers with UPN certificate mapping
+kind: alert
+severity: moderate
+category: ADCS
+platforms:
+- ad
+description: 'Domain controllers whose Schannel CertificateMappingMethods allows UPN mapping (bit 0x4, a weak mapping):
+  a certificate for an account whose UPN or dNSHostName an attacker can change maps to another account
+  (ESC10).'
+cypher: |
+  MATCH (s:Computer)-[:DCFor]->(:Domain)
+  WHERE s.certificatemappingmethodsraw IN [4, 5, 6, 7, 12, 13, 14, 15, 20, 21, 22, 23, 28, 29, 30, 31]
+  RETURN s
+  LIMIT {{max_items}}
+remediation: Remove the UPN mapping bit (0x4) from CertificateMappingMethods
+  (HKLM\System\CurrentControlSet\Control\SecurityProviders\Schannel) on every domain controller
+  (KB5014754).
+references:
+- https://support.microsoft.com/en-us/topic/kb5014754-certificate-based-authentication-changes-on-windows-domain-controllers-ad2c23b0-15d8-4340-a468-4d4f3b188f16
+source:
+  library: BloodHound Query Library
+  name: Domain controllers with UPN certificate mapping enabled
+  guid: 799ea3ce-572b-4594-98c4-041aa2ae6176
+  license: MIT
+  url: https://queries.specterops.io

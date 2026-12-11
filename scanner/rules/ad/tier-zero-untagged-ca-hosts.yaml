@@ -1,0 +1,32 @@
+id: tier-zero-untagged-ca-hosts
+name: Certificate authority hosts outside Tier Zero
+kind: alert
+severity: critical
+category: Tier Zero
+platforms:
+- ad
+items: edges
+group: holder
+exposure: true
+description: 'A computer hosting an enterprise certificate authority trusted for authentication is not in Tier Zero:
+  whoever controls it can forge a certificate for any account of the domain (GoldenCert). SpecterOps lists
+  the root and subordinate CA servers among the Tier Zero assets; depending on the BloodHound version and
+  its Tier Zero rules, the host may not be tagged. One item per CA host; the severity comes from its
+  exposure.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+  edges:
+  - GoldenCert
+cypher: |
+  MATCH p=(s:Computer)-[r:GoldenCert]->(t)
+  WHERE NOT s:Tag_Tier_Zero
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'Add the CA host to Tier Zero in BloodHound (Tier Zero / Privilege Zones: the object itself, or a
+  Cypher selector such as MATCH (c:Computer)-[:GoldenCert]->(:Domain) RETURN c where your BloodHound offers them, so
+  every CA host is tagged at each analysis), then protect it as Tier Zero: only Tier Zero admins on it, no other
+  sessions.'
+references:
+- https://bloodhound.specterops.io/resources/edges/golden-cert
+- https://bloodhound.specterops.io/get-started/security-boundaries/tier-zero-members

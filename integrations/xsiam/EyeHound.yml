@@ -1,0 +1,264 @@
+commonfields:
+  id: EyeHound
+  version: -1
+name: EyeHound
+display: EyeHound
+category: Data Enrichment & Threat Intelligence
+description: Blue-team enrichment from BloodHound CE. Resolve an account or a machine, find every account of the same person, the objects tied to them, their relations and the shortest attack path to Tier Zero. Read-only.
+detaileddescription: |-
+  EyeHound queries the BloodHound CE REST API (read-only). It needs a BloodHound API key (token ID + token key);
+  a dedicated user with a read-only role is recommended. BloodHound is usually internal: run the instance on an
+  engine that can reach it.
+configuration:
+- display: BloodHound URL
+  name: url
+  defaultvalue: https://bloodhound.example.com
+  type: 0
+  required: true
+  section: Connect
+- display: Token ID
+  displaypassword: Token key
+  name: credentials
+  type: 9
+  required: true
+  section: Connect
+- display: Timeout (seconds)
+  name: timeout
+  defaultvalue: "60"
+  type: 0
+  required: false
+  section: Connect
+  advanced: true
+- display: Trust any certificate (not secure)
+  name: insecure
+  type: 8
+  required: false
+  section: Connect
+  advanced: true
+- display: Use system proxy settings
+  name: proxy
+  type: 8
+  required: false
+  section: Connect
+  advanced: true
+script:
+  script: '-'
+  type: python
+  subtype: python3
+  dockerimage: demisto/python3:3.12.16.14740428
+  runonce: false
+  commands:
+  - name: eyehound-resolve
+    description: Find users, computers and groups (AD and Entra) from a name, an email, a SID or a GUID.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: jdoe, CORP\jdoe, jdoe@corp.local, SRV01, SRV01$, srv01.corp.local, a UPN, an email, a SID or a GUID.
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, computer, group, azuser, azgroup, azdevice]
+      description: Only this kind of object. Default is all, AD first.
+    - name: properties
+      auto: PREDEFINED
+      predefined: ["true", "false"]
+      defaultValue: "false"
+      description: Also return the BloodHound properties of each object.
+    outputs:
+    - {contextPath: EyeHound.Object.name, type: String, description: BloodHound name of the object.}
+    - {contextPath: EyeHound.Object.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Object.kind, type: String, description: user, computer, group, azuser, azgroup or azdevice.}
+    - {contextPath: EyeHound.Object.domain, type: String, description: AD domain (empty for Entra).}
+    - {contextPath: EyeHound.Object.tier_zero, type: Boolean, description: Tier Zero in BloodHound.}
+    - {contextPath: EyeHound.Object.matched_on, type: String, description: How the identifier matched (name, short_name (same login or host in any domain), netbios, upn, email, objectid, samaccountname).}
+    - {contextPath: EyeHound.Object.properties, type: Unknown, description: BloodHound properties (properties=true only).}
+  - name: eyehound-summary
+    description: One card per object matching the identifier, path to Tier Zero, relations (lists), risk flags, other accounts of the person and related objects.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: Any form eyehound-resolve accepts. Several matching objects give one card each.
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, computer, group, azuser, azgroup, azdevice]
+      description: Only this kind of object.
+    - name: identities
+      auto: PREDEFINED
+      predefined: ["true", "false"]
+      defaultValue: "true"
+      description: Search the other accounts of the person (slowest part, about 2 s on a big AD).
+    - name: max_objects
+      defaultValue: "10"
+      description: Maximum number of cards when the identifier matches several objects.
+    - name: limit
+      defaultValue: "500"
+      description: Maximum items per relation list in the card (count and truncated tell the rest). The war room shows the first 20.
+    outputs:
+    - {contextPath: EyeHound.Summary.name, type: String, description: Name of the object.}
+    - {contextPath: EyeHound.Summary.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Summary.kind, type: String, description: Kind of the object.}
+    - {contextPath: EyeHound.Summary.domain, type: String, description: AD domain.}
+    - {contextPath: EyeHound.Summary.tier_zero, type: Boolean, description: Tier Zero in BloodHound.}
+    - {contextPath: EyeHound.Summary.path_to_tier0.exists, type: Boolean, description: "A path to Tier Zero exists: the object's own, or one through a large default group."}
+    - {contextPath: EyeHound.Summary.path_to_tier0.scope, type: String, description: "same_domain (the path goes to the object's own domain or tenant) or any_domain (to another one). Empty when there is no path of the object."}
+    - {contextPath: EyeHound.Summary.path_to_tier0.length, type: Number, description: Number of edges of the object's path.}
+    - {contextPath: EyeHound.Summary.path_to_tier0.text, type: String, description: The object's path on one line.}
+    - {contextPath: EyeHound.Summary.path_to_tier0.hops, type: Unknown, description: "Hops of the object's path: name, kind, tier_zero, edge (empty on the last hop)."}
+    - {contextPath: EyeHound.Summary.path_to_tier0.default_group_via, type: String, description: "Large default group of the domain-wide path (Everyone, Authenticated Users, BUILTIN\\Users, Domain Users, Domain Computers)."}
+    - {contextPath: EyeHound.Summary.path_to_tier0.skipped, type: String, description: "Nothing was searched: tier_zero (the object is Tier Zero) or default_group (the object is a large default group)."}
+    - {contextPath: EyeHound.Summary.path_to_tier0.error, type: String, description: Error or timeout, what is known is kept.}
+    - {contextPath: EyeHound.Summary.relations, type: Unknown, description: "The relations of the object, same shape as eyehound-relations: per relation count, truncated, items (name, objectid, kind, tier_zero; controllers add default_group and rights, controllables rights and via, synced collected), skipped, error. Empty for a kind with no relation."}
+    - {contextPath: EyeHound.Summary.relations.sessions.count, type: Number, description: Number of sessions (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.sessions.truncated, type: Boolean, description: True when there are more sessions than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.sessions.items.name, type: String, description: The sessions, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.admin_rights.count, type: Number, description: Number of admin_rights (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.admin_rights.truncated, type: Boolean, description: True when there are more admin_rights than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.admin_rights.items.name, type: String, description: The admin_rights, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.admin_users.count, type: Number, description: Number of admin_users (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.admin_users.truncated, type: Boolean, description: True when there are more admin_users than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.admin_users.items.name, type: String, description: The admin_users, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.memberships.count, type: Number, description: Number of memberships (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.memberships.truncated, type: Boolean, description: True when there are more memberships than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.memberships.items.name, type: String, description: The memberships, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.members.count, type: Number, description: Number of members (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.members.truncated, type: Boolean, description: True when there are more members than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.members.items.name, type: String, description: The members, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.controllers.count, type: Number, description: Number of controllers (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.controllers.truncated, type: Boolean, description: True when there are more controllers than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.controllers.items.name, type: String, description: The controllers, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.controllables.count, type: Number, description: Number of controllables (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.controllables.truncated, type: Boolean, description: True when there are more controllables than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.controllables.items.name, type: String, description: The controllables, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.synced.count, type: Number, description: Number of synced (the whole list, not only the items).}
+    - {contextPath: EyeHound.Summary.relations.synced.truncated, type: Boolean, description: True when there are more synced than items (limit).}
+    - {contextPath: EyeHound.Summary.relations.synced.items.name, type: String, description: The synced, Tier Zero first (up to limit).}
+    - {contextPath: EyeHound.Summary.relations.controllers.tier_zero_holders, type: Number, description: Tier Zero principals holding a right on the object (counted, not listed).}
+    - {contextPath: EyeHound.Summary.relations.controllables.default_group_targets, type: Number, description: Targets every account controls through a large default group (counted, not listed).}
+    - {contextPath: EyeHound.Summary.risk_flags, type: Unknown, description: Risk flags from the object's properties.}
+    - {contextPath: EyeHound.Summary.identities, type: Unknown, description: "Other accounts of the person (name, objectid, kind, domain, tier_zero, confidence, reason, evidence, collected). Empty when not searched (not an account, identities=false)."}
+    - {contextPath: EyeHound.Summary.identities.name, type: String, description: Other account of the person.}
+    - {contextPath: EyeHound.Summary.identities.confidence, type: String, description: certain, high, medium or low.}
+    - {contextPath: EyeHound.Summary.identities.reason, type: String, description: Why the account is linked.}
+    - {contextPath: EyeHound.Summary.related.name, type: String, description: Object that mentions the account (workstation, service account...).}
+    - {contextPath: EyeHound.Summary.related.confidence, type: String, description: certain (admin), high (session or control), medium or low (text only).}
+    - {contextPath: EyeHound.Summary.related.links, type: Unknown, description: Graph links confirming it (admin, session, controls).}
+    - {contextPath: EyeHound.Summary.related.match.field, type: String, description: "Field that mentions the account: name, samaccountname, description, email..."}
+    - {contextPath: EyeHound.Summary.related.match.value, type: String, description: Value of that field.}
+    - {contextPath: EyeHound.Summary.related.match.type, type: String, description: "exact, word, partial, or local_part (same email before the @)."}
+    - {contextPath: EyeHound.Summary.data_as_of, type: Date, description: End of the last BloodHound analysis.}
+    - {contextPath: EyeHound.Summary.errors, type: Unknown, description: "Parts that failed ({part: message}, empty when none), the others are still there."}
+  - name: eyehound-identities
+    description: The other accounts of the same person, across forests and Entra, with a confidence level. One result per account matching the identifier.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: Any form eyehound-resolve accepts. Several matching accounts give one result each.
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, azuser]
+      description: Only this kind of account.
+    - name: max_objects
+      defaultValue: "10"
+      description: Maximum number of accounts when the identifier matches several.
+    outputs:
+    - {contextPath: EyeHound.Identities.identifier, type: String, description: The identifier given to the command (one search does not overwrite another).}
+    - {contextPath: EyeHound.Identities.name, type: String, description: The account searched.}
+    - {contextPath: EyeHound.Identities.objectid, type: String, description: SID or GUID of the account searched.}
+    - {contextPath: EyeHound.Identities.kind, type: String, description: user or azuser.}
+    - {contextPath: EyeHound.Identities.domain, type: String, description: AD domain (empty for Entra).}
+    - {contextPath: EyeHound.Identities.tier_zero, type: Boolean, description: Tier Zero in BloodHound.}
+    - {contextPath: EyeHound.Identities.identities.name, type: String, description: Other account of the person (empty for an AD account of a domain never collected).}
+    - {contextPath: EyeHound.Identities.identities.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Identities.identities.kind, type: String, description: user or azuser.}
+    - {contextPath: EyeHound.Identities.identities.domain, type: String, description: AD domain (empty for Entra).}
+    - {contextPath: EyeHound.Identities.identities.tier_zero, type: Boolean, description: Tier Zero in BloodHound.}
+    - {contextPath: EyeHound.Identities.identities.confidence, type: String, description: certain, high, medium or low.}
+    - {contextPath: EyeHound.Identities.identities.reason, type: String, description: synced, same_email, same_login, email_login, same_displayname, name_variant, displayname_variant.}
+    - {contextPath: EyeHound.Identities.identities.evidence, type: String, description: What matched (the shared email, the matching name, the linked account).}
+    - {contextPath: EyeHound.Identities.identities.collected, type: Boolean, description: False for the AD twin of an Entra account whose domain was never collected.}
+  - name: eyehound-footprint
+    description: Every object whose name, login, UPN, email or description mentions the identity.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: Any form eyehound-resolve accepts, reduced to the bare name (3 characters or more).
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, computer, group, azuser, azgroup, azdevice]
+      description: Only this kind of object.
+    - name: strict
+      auto: PREDEFINED
+      predefined: ["true", "false"]
+      defaultValue: "false"
+      description: Drop partial matches (the name glued to other letters, jdoe45).
+    - name: limit
+      defaultValue: "200"
+      description: Maximum objects per kind.
+    outputs:
+    - {contextPath: EyeHound.Footprint.identifier, type: String, description: The identifier of the search that found the object.}
+    - {contextPath: EyeHound.Footprint.name, type: String, description: Object name.}
+    - {contextPath: EyeHound.Footprint.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Footprint.kind, type: String, description: Kind of the object.}
+    - {contextPath: EyeHound.Footprint.tier_zero, type: Boolean, description: Tier Zero in BloodHound.}
+    - {contextPath: EyeHound.Footprint.domain, type: String, description: AD domain (empty for Entra).}
+    - {contextPath: EyeHound.Footprint.match_type, type: String, description: "Best match: exact, word or partial."}
+    - {contextPath: EyeHound.Footprint.matches.field, type: String, description: "Field that mentions the identity: name, samaccountname, userprincipalname, email or description. Best match first."}
+    - {contextPath: EyeHound.Footprint.matches.value, type: String, description: Value of that field.}
+    - {contextPath: EyeHound.Footprint.matches.type, type: String, description: exact, word or partial.}
+  - name: eyehound-path-to-tier0
+    description: Shortest attack path from the object to Tier Zero, own domain first.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: Any form eyehound-resolve accepts. Several matching objects give one result each.
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, computer, group, azuser, azgroup, azdevice]
+      description: Only this kind of object.
+    - name: max_objects
+      defaultValue: "10"
+      description: Maximum number of objects when the identifier matches several.
+    outputs:
+    - {contextPath: EyeHound.Path.name, type: String, description: Object name.}
+    - {contextPath: EyeHound.Path.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Path.exists, type: Boolean, description: "A path to Tier Zero exists: the object's own, or one through a large default group."}
+    - {contextPath: EyeHound.Path.scope, type: String, description: "same_domain (the path goes to the object's own domain or tenant) or any_domain (to another one). Empty when there is no path of the object."}
+    - {contextPath: EyeHound.Path.length, type: Number, description: Number of edges of the object's path.}
+    - {contextPath: EyeHound.Path.text, type: String, description: The object's path on one line.}
+    - {contextPath: EyeHound.Path.default_group_via, type: String, description: "Large default group of the domain-wide path (Everyone, Authenticated Users, BUILTIN\\Users, Domain Users, Domain Computers)."}
+    - {contextPath: EyeHound.Path.default_group_text, type: String, description: The domain-wide path on one line.}
+    - {contextPath: EyeHound.Path.skipped, type: String, description: "Nothing was searched: tier_zero (the object is Tier Zero) or default_group (the object is a large default group)."}
+    - {contextPath: EyeHound.Path.error, type: String, description: Error or timeout, what is known is kept.}
+    - {contextPath: EyeHound.Path.path, type: Unknown, description: "The object's path: length, hops (name, objectid, kind, tier_zero, edge, last_seen; edge and last_seen are empty on the last hop), text."}
+    - {contextPath: EyeHound.Path.default_group_path, type: Unknown, description: "The shortest path when it goes through a large default group (Everyone, Authenticated Users, BUILTIN\\Users, Domain Users, Domain Computers), same shape plus via. A domain issue: every account of the domain has it."}
+  - name: eyehound-relations
+    description: Sessions, admin rights, memberships, controllers and controllables of users, computers and groups; synced twin of users.
+    arguments:
+    - name: identifier
+      required: true
+      default: true
+      description: Any form eyehound-resolve accepts.
+    - name: kind
+      auto: PREDEFINED
+      predefined: [user, computer, group, azuser]
+      description: Only this kind of object.
+    - name: relations
+      isArray: true
+      description: Comma-separated relation names (sessions, admin_rights, memberships, controllers, controllables, synced, members, admin_users, rdp_rights...). Default depends on the kind.
+    - name: limit
+      defaultValue: "500"
+      description: Maximum items per relation.
+    - name: max_objects
+      defaultValue: "10"
+      description: Maximum number of objects when the identifier matches several.
+    outputs:
+    - {contextPath: EyeHound.Relations.name, type: String, description: Object name.}
+    - {contextPath: EyeHound.Relations.objectid, type: String, description: SID or GUID.}
+    - {contextPath: EyeHound.Relations.relations, type: Unknown, description: "Per relation: count, truncated, items (name, objectid, kind, tier_zero; controllers add default_group and rights, controllables rights and via, synced collected), skipped, error. controllers also has tier_zero_holders, controllables default_group_targets (counted, not listed)."}
+fromversion: 6.10.0
+tests:
+- No tests

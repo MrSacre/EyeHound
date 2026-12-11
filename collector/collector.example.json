@@ -1,0 +1,13 @@
+{
+  "bloodhound_url": "https://bloodhound.corp.local",
+  "token_id": "",
+  "token_key": "",
+  "verify_tls": true,
+  "sharphound": "SharpHound.exe",
+  "collection_methods": "All",
+  "sharphound_args": [],
+  "purge": true,
+  "collect_timeout_minutes": 0,
+  "load_timeout_minutes": 0,
+  "output_dir": "output"
+}

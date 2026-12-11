@@ -1,0 +1,306 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "EyeHound settings (/config/eyehound.yaml)",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "poll_interval": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 300,
+   "description": "seconds between two checks for a new analysis"
+  },
+  "new_rules": {
+   "enum": [
+    "enabled",
+    "disabled"
+   ],
+   "default": "enabled",
+   "description": "rules added by an update: on at once, or off until you enable them"
+  },
+  "disabled_categories": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "default": [],
+   "description": "whole categories off"
+  },
+  "rule_timeout": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 300,
+   "description": "seconds one rule may run"
+  },
+  "max_items": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 5000,
+   "description": "items one rule may return"
+  },
+  "stale_domain_days": {
+   "type": "integer",
+   "minimum": 0,
+   "default": 30,
+   "description": "days with no new data before a domain is reported as no longer collected (0: off)"
+  },
+  "freshness_days": {
+   "type": "integer",
+   "minimum": 0,
+   "default": 7,
+   "description": "objects and edges not seen within these days before their domain's last collection are left out (0: off)"
+  },
+  "exposure": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "the exposure of the attack path findings and the severity it gives",
+   "properties": {
+    "enabled": {
+     "type": "boolean",
+     "default": true
+    },
+    "critical": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "default": 95,
+     "description": "% of the domain's accounts: critical from"
+    },
+    "high": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "default": 80,
+     "description": "high from"
+    },
+    "moderate": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "default": 40,
+     "description": "moderate from"
+    },
+    "minimum": {
+     "enum": [
+      "info",
+      "low",
+      "moderate",
+      "high",
+      "critical"
+     ],
+     "default": "low",
+     "description": "the severity below moderate"
+    },
+    "session_max_age": {
+     "type": "integer",
+     "minimum": 0,
+     "default": 7,
+     "description": "days; 0: every session counts"
+    },
+    "timeout": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 600,
+     "description": "seconds of the walk"
+    },
+    "scope": {
+     "enum": [
+      "forest",
+      "domain"
+     ],
+     "default": "forest",
+     "description": "the percentage of the accounts of the item's forest (Microsoft's security boundary) or of its domain only"
+    }
+   }
+  },
+  "report": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "trends": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 8,
+     "default": [
+      "exposure",
+      "tier-zero-principals",
+      "kerberoastable-users",
+      "users-password-age",
+      "users-inactive"
+     ],
+     "description": "the trend curves: exposure or rule ids"
+    }
+   }
+  },
+  "rules": {
+   "type": "object",
+   "description": "rule id -> the settings changed",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "description": "run the rule"
+     },
+     "severity": {
+      "enum": [
+       "info",
+       "low",
+       "moderate",
+       "high",
+       "critical"
+      ],
+      "description": "the severity of its findings (an exposure rule raises it from the exposure)"
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       ],
+       "description": "a number, a text or a list of texts"
+      },
+      "description": "the values its cypher uses as {{name}}"
+     },
+     "exclude": {
+      "type": "array",
+      "description": "objects or items the rule ignores; a reason is required",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "reason"
+       ],
+       "anyOf": [
+        {
+         "required": [
+          "objectid"
+         ]
+        },
+        {
+         "required": [
+          "key"
+         ]
+        }
+       ],
+       "properties": {
+        "objectid": {
+         "type": "string",
+         "description": "the object's objectid (SID or GUID)"
+        },
+        "key": {
+         "type": "string",
+         "description": "an item's key, as in its event"
+        },
+        "reason": {
+         "type": "string",
+         "minLength": 1,
+         "description": "why it is accepted"
+        },
+        "until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+         "description": "the exclusion ends that day (2027-06-30)"
+        }
+       }
+      }
+     },
+     "realert_after": {
+      "type": "string",
+      "pattern": "^\\d+[dh]$",
+      "description": "alert again on a finding still there after this long (30d, 12h)"
+     },
+     "max_items": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "items the rule may return"
+     }
+    }
+   }
+  },
+  "outputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "file",
+       "http",
+       "webhook"
+      ],
+      "description": "file (NDJSON in /data), http (XSIAM, Splunk HEC), webhook (Slack, Mattermost)"
+     },
+     "emit": {
+      "enum": [
+       "changes",
+       "all"
+      ],
+      "default": "changes",
+      "description": "changes: new findings only; all: every finding at every run"
+     },
+     "path": {
+      "type": "string",
+      "description": "file: the file name in /data"
+     },
+     "url": {
+      "type": "string",
+      "description": "the address (or url_env)"
+     },
+     "url_env": {
+      "type": "string",
+      "description": "the environment variable holding the URL"
+     },
+     "token_env": {
+      "type": "string",
+      "description": "the environment variable holding the token"
+     },
+     "header": {
+      "type": "string",
+      "description": "the header carrying the token (Authorization)"
+     },
+     "format": {
+      "enum": [
+       "ndjson",
+       "hec"
+      ],
+      "default": "ndjson",
+      "description": "ndjson (XSIAM, most collectors) or hec (Splunk)"
+     },
+     "template": {
+      "type": "string",
+      "description": "webhook: the text, with {severity} {rule_name} {text}..."
+     },
+     "insecure": {
+      "type": "boolean",
+      "description": "do not check the TLS certificate"
+     },
+     "gone": {
+      "type": "boolean",
+      "description": "also send item_gone events"
+     }
+    }
+   },
+   "default": [],
+   "description": "where events go, on top of the ones set in eyehound.env"
+  }
+ }
+}

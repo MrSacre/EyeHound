@@ -1,0 +1,24 @@
+id: asrep-roastable-tier-zero
+name: AS-REP roastable Tier Zero accounts
+kind: alert
+severity: high
+category: Kerberos
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Tier Zero accounts that do not require Kerberos pre-authentication: anyone can ask for crackable data.'
+cypher: |
+  MATCH (n:Base)
+  WHERE (n:Tag_Tier_Zero)
+  AND n.dontreqpreauth = true
+  RETURN n
+  LIMIT {{max_items}}
+remediation: Require Kerberos pre-authentication on the account.
+source:
+  library: BloodHound Query Library
+  name: AS-REP Roastable Tier Zero users (DontReqPreAuth)
+  guid: 6d51e4dc-e1ad-477a-b6c6-324f18f03120
+  license: MIT
+  url: https://queries.specterops.io

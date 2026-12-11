@@ -1,0 +1,27 @@
+id: kerberoastable-users
+name: Kerberoastable users
+kind: posture
+severity: moderate
+category: Kerberos
+max_items: 100000
+platforms:
+- ad
+description: Enabled users with an SPN (not krbtgt, not gMSA / MSA).
+cypher: |
+  MATCH (u:User)
+  WHERE u.hasspn = true
+  AND u.enabled = true
+  AND NOT u.objectid ENDS WITH '-502'
+  AND NOT COALESCE(u.gmsa, false) = true
+  AND NOT COALESCE(u.msa, false) = true
+  RETURN u
+  LIMIT {{max_items}}
+remediation: 'Any domain user can request a ticket for an account with an SPN and crack it offline: give it a long random password
+  (25+ characters) and AES only (msDS-SupportedEncryptionTypes), move services to gMSAs, and remove the SPNs no longer
+  used.'
+source:
+  library: BloodHound Query Library
+  name: All Kerberoastable users
+  guid: 14ab4eaa-b73b-49c4-b2d1-1e020757c995
+  license: MIT
+  url: https://queries.specterops.io

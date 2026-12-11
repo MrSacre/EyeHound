@@ -1,0 +1,39 @@
+id: adcs-esc2-templates
+name: Any purpose certificate templates enrollable outside Tier Zero (ESC2)
+kind: alert
+severity: critical
+category: ADCS
+platforms:
+- ad
+items: edges
+group: holder
+exposure: true
+edge_label: ESC2
+description: 'Principals outside Tier Zero that can enroll in a published template with the Any Purpose EKU or no EKU,
+  no manager approval and no signature required (ESC2): the certificate works as an enrollment agent, so they can
+  ask a certificate for any account, a domain admin included. BloodHound has no edge for ESC2 (it has ESC1 and ESC3):
+  this rule reads the template properties it collects. One item per holder and right; the severity comes from its
+  exposure.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+  - CertTemplate
+cypher: |
+  MATCH p=(s:Base)-[:Enroll|GenericAll|AllExtendedRights]->(c:CertTemplate)
+  WHERE NOT s:Tag_Tier_Zero
+  AND c.requiresmanagerapproval = false
+  AND (c.effectiveekus = [''] OR '2.5.29.37.0' IN c.effectiveekus OR c.effectiveekus IS NULL)
+  AND (c.authorizedsignatures = 0 OR c.schemaversion = 1)
+  AND (c)-[:PublishedTo]->(:EnterpriseCA)
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'On the template: set an EKU limited to its use, or require manager approval or an authorized signature;
+  remove the enrollment right from broad groups; unpublish it if unused.'
+references:
+- https://specterops.io/wp-content/uploads/sites/3/2022/06/Certified_Pre-Owned.pdf
+source:
+  library: BloodHound Query Library
+  name: Enrollment rights on published ESC2 certificate templates
+  guid: ebc77984-1ceb-4ed2-a395-ce1067847941
+  license: MIT
+  url: https://queries.specterops.io

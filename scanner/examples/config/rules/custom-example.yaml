@@ -1,0 +1,14 @@
+# Your own rule: one file each in /config/rules. Prefix the id (custom-...) so it never meets one of ours.
+id: custom-tier-zero-with-email
+name: Tier Zero users with an email address
+kind: posture
+severity: low
+category: Custom
+enabled: false
+description: Tier Zero accounts that receive mail are phishing targets.
+requires: {kinds: [Tag_Tier_Zero]}
+cypher: |
+  MATCH (u:User)
+  WHERE (u:Tag_Tier_Zero) AND u.email IS NOT NULL AND u.enabled = true
+  RETURN u
+  LIMIT {{max_items}}

@@ -1,0 +1,22 @@
+id: dc-ldap-relay
+name: Domain controllers open to NTLM relay to LDAP
+kind: alert
+severity: high
+category: NTLM relay
+platforms:
+- ad
+description: 'Domain controllers without LDAP signing or LDAPS channel binding (EPA): a relayed authentication can
+  change the directory.'
+cypher: |
+  MATCH (dc:Computer)-[:DCFor]->(:Domain)
+  WHERE (dc.ldapavailable = true AND dc.ldapsigning = false)
+  OR (dc.ldapsavailable = true AND dc.ldapsepa = false)
+  RETURN dc
+  LIMIT {{max_items}}
+remediation: Require LDAP signing and LDAPS channel binding on every domain controller.
+source:
+  library: BloodHound Query Library
+  name: DCs vulnerable to NTLM relay to LDAP attacks
+  guid: 3f87e0b0-fc06-4986-a94c-e08781253dc8
+  license: MIT
+  url: https://queries.specterops.io

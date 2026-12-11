@@ -1,0 +1,32 @@
+id: tier-zero-ad-synced-to-entra
+name: Tier Zero AD accounts synced to Tier Zero Entra accounts
+kind: alert
+severity: high
+category: Tier Zero
+platforms:
+- ad
+- entra
+items: edges
+ignore_edges: []
+requires:
+  kinds:
+  - AZUser
+  - Tag_Tier_Zero
+  edges:
+  - SyncedToEntraUser
+description: 'A Tier Zero AD account synced to an Entra account that is Tier Zero too: one identity is an admin on
+  both sides, so taking it in either one gives both. When only one side is Tier Zero, the link is an attack path and
+  the choke points report it, with its exposure.'
+cypher: |
+  MATCH p=(ad:User)-[:SyncedToEntraUser]->(az:AZUser)
+  WHERE ad:Tag_Tier_Zero AND az:Tag_Tier_Zero
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'Give each admin two accounts: an AD admin account left out of Entra Connect sync, and a cloud-only Entra
+  admin account with phishing-resistant MFA.'
+source:
+  library: BloodHound Query Library
+  name: Tier Zero AD principals synchronized with Entra ID
+  guid: a8b6ec67-21aa-4dd2-8906-47bb81bf5262
+  license: MIT
+  url: https://queries.specterops.io

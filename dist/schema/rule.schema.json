@@ -1,0 +1,217 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "EyeHound rule (/config/rules/*.yaml)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "name",
+  "cypher"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+   "description": "lowercase letters, digits and dashes; prefix yours (custom-...)"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "description": "the title shown in the report and the alerts"
+  },
+  "kind": {
+   "enum": [
+    "alert",
+    "posture"
+   ],
+   "default": "alert",
+   "description": "alert: each new finding is an event; posture: counts over time"
+  },
+  "severity": {
+   "enum": [
+    "info",
+    "low",
+    "moderate",
+    "high",
+    "critical"
+   ],
+   "description": "the severity of its findings (an exposure rule raises it from the exposure)",
+   "default": "moderate"
+  },
+  "category": {
+   "type": "string",
+   "description": "a group of rules (disabled_categories)"
+  },
+  "platforms": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "ad",
+     "entra"
+    ]
+   }
+  },
+  "description": {
+   "type": "string"
+  },
+  "requires": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "the rule is skipped, with the reason, when BloodHound lacks these",
+   "properties": {
+    "kinds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "edges": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "bloodhound": {
+     "type": "string",
+     "description": "a version, like >=8.9"
+    }
+   }
+  },
+  "cypher": {
+   "type": "string",
+   "minLength": 1,
+   "format": "cypher",
+   "description": "read-only Cypher; {{max_items}} and the other built-ins: traversable_edges, control_edges, max_items, fresh_session, fresh_node"
+  },
+  "items": {
+   "enum": [
+    "nodes",
+    "edges",
+    "counts"
+   ],
+   "default": "nodes",
+   "description": "nodes, edges (a path per finding) or counts (one row per domain)"
+  },
+  "group": {
+   "enum": [
+    "holder"
+   ],
+   "description": "edges: one finding per holder, edge kind and domain"
+  },
+  "ignore_edges": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "edge kinds left out of the items (MemberOf by default)"
+  },
+  "exposure": {
+   "type": "boolean",
+   "description": "measure each holder's exposure (items: edges)"
+  },
+  "edge_label": {
+   "type": "string",
+   "maxLength": 30,
+   "description": "the attack shown on the item's edge in the report's graph, when the edge is only the right that opens it (ESC2: Enroll)"
+  },
+  "remediation": {
+   "type": "string"
+  },
+  "edge_remediation": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string",
+    "maxLength": 1000
+   },
+   "description": "items: edges: how to fix each edge kind, over the built-in lines (remedies.py)"
+  },
+  "references": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "source": {
+   "type": "object",
+   "description": "where the rule comes from (library, guid, license)"
+  },
+  "enabled": {
+   "type": "boolean",
+   "description": "run the rule"
+  },
+  "params": {
+   "type": "object",
+   "additionalProperties": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    ],
+    "description": "a number, a text or a list of texts"
+   },
+   "description": "the values its cypher uses as {{name}}"
+  },
+  "exclude": {
+   "type": "array",
+   "description": "objects or items the rule ignores; a reason is required",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "reason"
+    ],
+    "anyOf": [
+     {
+      "required": [
+       "objectid"
+      ]
+     },
+     {
+      "required": [
+       "key"
+      ]
+     }
+    ],
+    "properties": {
+     "objectid": {
+      "type": "string",
+      "description": "the object's objectid (SID or GUID)"
+     },
+     "key": {
+      "type": "string",
+      "description": "an item's key, as in its event"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "why it is accepted"
+     },
+     "until": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+      "description": "the exclusion ends that day (2027-06-30)"
+     }
+    }
+   }
+  },
+  "realert_after": {
+   "type": "string",
+   "pattern": "^\\d+[dh]$",
+   "description": "alert again on a finding still there after this long (30d, 12h)"
+  },
+  "max_items": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "items the rule may return"
+  }
+ }
+}

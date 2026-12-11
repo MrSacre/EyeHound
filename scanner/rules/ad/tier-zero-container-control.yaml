@@ -1,0 +1,33 @@
+id: tier-zero-container-control
+name: Non-Tier Zero principals with control of a container holding Tier Zero
+kind: alert
+severity: critical
+category: Tier Zero
+platforms:
+- ad
+items: edges
+group: holder
+exposure: true
+description: 'A principal outside Tier Zero controls an OU or a container that holds a Tier Zero object (directly or
+  below), or a GPO linked to one: it can link a GPO, take over the container''s ACL inheritance or edit the
+  GPO, and reach every Tier Zero object inside. SpecterOps counts these objects with structural control as
+  Tier Zero; when BloodHound does not tag them, tier-zero-choke-points does not see them. Large default
+  groups are kept, as in tier-zero-choke-points. One item per holder and edge kind.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+cypher: |
+  MATCH (c)-[:Contains*0..]->(:Tag_Tier_Zero)
+  WITH DISTINCT c
+  MATCH (t)-[:GPLink*0..1]->(c)
+  WHERE NOT t:Tag_Tier_Zero
+  WITH DISTINCT t
+  MATCH p=(s)-[r:{{traversable_edges}}]->(t)
+  WHERE NOT s:Tag_Tier_Zero
+  AND NOT (s)-[:Contains*1..]->(:Tag_Tier_Zero)
+  AND NOT (s:GPO AND (s)-[:GPLink]->()-[:Contains*0..]->(:Tag_Tier_Zero))
+  AND type(r) <> "MemberOf"
+  RETURN p
+  LIMIT {{max_items}}
+remediation: Remove the right on the container or the GPO, move the Tier Zero objects to a protected OU, or move the
+  holder into Tier Zero if it really needs it (and protect it as such).

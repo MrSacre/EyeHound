@@ -1,0 +1,34 @@
+id: entra-tier-zero-external
+name: Guests and third-party apps in Tier Zero
+kind: alert
+severity: high
+category: Entra
+platforms:
+- entra
+requires:
+  kinds:
+  - AZUser
+  - Tag_Tier_Zero
+params:
+  # Microsoft's own tenants (Microsoft Services, Microsoft): their apps are in every tenant
+  trusted_owners:
+  - F8CDEF31-A31E-4B4A-93E4-5F571E91255A
+  - 72F988BF-86F1-41AF-91AB-2D7CD011DB47
+description: 'Tier Zero Entra principals that belong to someone else: guest users (#EXT#) and service principals of
+  apps owned by another organization (not Microsoft''s). Their account or app is managed outside the tenant.'
+cypher: |
+  MATCH (n:AZBase)
+  WHERE (n:Tag_Tier_Zero)
+  AND ((n:AZUser AND n.userprincipalname CONTAINS "#EXT#")
+  OR (n:AZServicePrincipal AND n.appownerorganizationid CONTAINS "-"
+  AND toUpper(n.appownerorganizationid) <> toUpper(n.tenantid)
+  AND NOT toUpper(n.appownerorganizationid) IN {{trusted_owners}}))
+  RETURN n
+  LIMIT {{max_items}}
+remediation: 'Give Tier Zero roles to member accounts of the tenant only; remove the role from the guest or app.'
+source:
+  library: BloodHound Query Library
+  name: Tier Zero / High Value external Entra ID users
+  guid: 20e07417-d286-4dca-a962-568f2b262f65
+  license: MIT
+  url: https://queries.specterops.io

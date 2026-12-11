@@ -1,0 +1,13 @@
+{
+  "bloodhound_url": "https://bloodhound.corp.local",
+  "token_id": "",
+  "token_key": "",
+  "verify_tls": "internal-ca.pem",
+  "sharphound": "C:\\Tools\\SharpHound\\SharpHound.exe",
+  "collection_methods": "All",
+  "sharphound_args": ["--Throttle", "200", "--Jitter", "20"],
+  "purge": false,
+  "collect_timeout_minutes": 360,
+  "load_timeout_minutes": 240,
+  "output_dir": "D:\\EyeHound\\collector-output"
+}

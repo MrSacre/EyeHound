@@ -1,0 +1,30 @@
+id: entra-synced-admins
+name: Entra admins synced from AD
+kind: alert
+severity: high
+category: Entra
+platforms:
+- ad
+- entra
+requires:
+  kinds:
+  - AZUser
+  edges:
+  - SyncedToEntraUser
+description: 'Entra users synced from an AD account that hold an Entra admin role, directly or through a group:
+  whoever takes the AD account (or AD itself) becomes an Entra admin. Microsoft advises cloud-only admin accounts.
+  Only the accounts outside Tier Zero on both sides: when one side is Tier Zero the choke points report the link,
+  when both are the rule tier-zero-ad-synced-to-entra does.'
+cypher: |
+  MATCH (ad:User)-[:SyncedToEntraUser]->(u:AZUser)
+  WHERE NOT ad:Tag_Tier_Zero AND NOT u:Tag_Tier_Zero
+  AND ((u)-[:AZHasRole]->(:AZRole) OR (u)-[:AZMemberOf]->(:AZGroup)-[:AZHasRole]->(:AZRole))
+  RETURN u
+  LIMIT {{max_items}}
+remediation: 'Give Entra admin roles to cloud-only accounts (not synced), one per admin, with phishing-resistant MFA.'
+source:
+  library: BloodHound Query Library
+  name: On-Prem Users synced to Entra Users with Entra Admin Roles (direct)
+  guid: de717635-d31f-4fbd-930b-b4dac0f22118
+  license: MIT
+  url: https://queries.specterops.io

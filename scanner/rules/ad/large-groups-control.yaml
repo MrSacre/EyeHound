@@ -1,0 +1,50 @@
+id: large-groups-control
+name: Large groups with outbound control
+kind: alert
+severity: high
+category: Large default groups
+platforms:
+- ad
+items: edges
+group: holder
+ignore_edges:
+- MemberOf
+description: 'A group that is not one of the default ones holds an attack path edge and a large share of its
+  domain''s enabled users ({{min_percent}} % of them, at least {{min_members}}): almost every account of the domain has the
+  right. Members are counted directly in the group and in the groups directly inside it, never through a large
+  default group (that is large-default-groups-control). Rights on Tier Zero, or on a container / GPO holding Tier
+  Zero, are left to the Tier Zero rules. One finding per group, kind of right and domain.'
+requires:
+  kinds:
+  - Tag_Tier_Zero
+params:
+  min_percent: 20
+  min_members: 50
+  large_default_groups:
+  - -S-1-1-0
+  - -S-1-5-11
+  - -S-1-5-32-545
+  - -S-1-5-32-546
+  - -S-1-5-7
+  - '-513'
+  - '-515'
+cypher: |
+  MATCH (x:User) WHERE x.enabled = true
+  WITH x.domain AS d, count(x) AS total
+  MATCH (h:Group)
+  WHERE h.domain = d AND NOT h:Tag_Tier_Zero
+  AND none(sid IN {{large_default_groups}} WHERE h.objectid ENDS WITH sid)
+  AND (h)-[:{{control_edges}}]->()
+  MATCH (g:Group)-[:MemberOf*0..1]->(h)
+  WHERE none(sid IN {{large_default_groups}} WHERE g.objectid ENDS WITH sid)
+  MATCH (u:User)-[:MemberOf]->(g)
+  WHERE u.enabled = true
+  WITH h, total, count(DISTINCT u) AS members
+  WHERE members >= {{min_members}} AND members * 100 >= total * {{min_percent}}
+  MATCH p=(h)-[r:{{control_edges}}]->(m)
+  WHERE NOT m:Tag_Tier_Zero
+  AND NOT (m)-[:Contains*1..]->(:Tag_Tier_Zero)
+  AND NOT (m:GPO AND (m)-[:GPLink]->()-[:Contains*0..]->(:Tag_Tier_Zero))
+  RETURN p
+  LIMIT {{max_items}}
+remediation: Remove the right from the large group; grant it to a dedicated group of the accounts that need it.

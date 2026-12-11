@@ -1,0 +1,24 @@
+id: entra-sso-key-not-rolled
+name: Entra ID seamless SSO key not rolled over
+kind: alert
+severity: moderate
+category: Entra
+platforms:
+- ad
+params:
+  days: 30
+description: 'The AZUREADSSOACC computer account''s key was not changed for {{days}} days: whoever has it can forge
+  Kerberos tickets for Entra ID.'
+cypher: |
+  MATCH (n:Computer)
+  WHERE n.name STARTS WITH "AZUREADSSOACC."
+  AND n.pwdlastset < (datetime().epochseconds - ({{days}} * 86400))
+  RETURN n
+  LIMIT {{max_items}}
+remediation: Roll over the seamless SSO Kerberos decryption key (Update-AzureADSSOForest) at least every {{days}} days.
+source:
+  library: BloodHound Query Library
+  name: Entra ID SSO accounts not rolling Kerberos decryption key
+  guid: 1867abf8-08e3-4ea8-8f65-8366079d35c4
+  license: MIT
+  url: https://queries.specterops.io

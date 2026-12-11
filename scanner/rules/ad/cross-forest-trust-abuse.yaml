@@ -1,0 +1,27 @@
+id: cross-forest-trust-abuse
+name: Forest trusts that let one forest take the other
+kind: alert
+severity: high
+category: Trusts
+platforms:
+- ad
+items: edges
+ignore_edges: []
+description: 'Forest trusts with SID filtering off (SpoofSIDHistory) or TGT delegation on (AbuseTGTDelegation): an
+  attacker who controls the source forest can become admin of the target forest. A forest is the security boundary;
+  these settings remove it (sometimes left on after a migration). Trusts inside a forest are not concerned.'
+cypher: |
+  MATCH p=(:Domain)-[:SpoofSIDHistory|AbuseTGTDelegation]->(:Domain)
+  RETURN p
+  LIMIT {{max_items}}
+remediation: 'On the trusting side: turn SID filtering back on (netdom trust <trusting> /domain:<trusted>
+  /enablesidhistory:no) and TGT delegation off (netdom trust <trusting> /domain:<trusted>
+  /enabletgtdelegation:no), unless a migration still needs it; then treat the other forest as Tier Zero.'
+references:
+- https://specterops.io/blog/2025/06/25/good-fences-make-good-neighbors-new-ad-trusts-attack-paths-in-bloodhound/
+source:
+  library: BloodHound Query Library
+  name: Cross-forest trusts with abusable configuration
+  guid: 5cf1f354-80d4-420e-bc4b-424fabc21a56
+  license: MIT
+  url: https://queries.specterops.io

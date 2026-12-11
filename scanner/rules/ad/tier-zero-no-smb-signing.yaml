@@ -1,0 +1,24 @@
+id: tier-zero-no-smb-signing
+name: Tier Zero computers not requiring SMB signing
+kind: alert
+severity: high
+category: NTLM relay
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Tier Zero computers that do not require inbound SMB signing: relay targets.'
+cypher: |
+  MATCH (n:Computer)
+  WHERE n.smbsigning = false
+  AND (n:Tag_Tier_Zero)
+  RETURN n
+  LIMIT {{max_items}}
+remediation: Require SMB signing (server side) on every Tier Zero computer.
+source:
+  library: BloodHound Query Library
+  name: Tier Zero computers not requiring inbound SMB signing
+  guid: 13485477-f026-4b1f-906d-4f2e37364ba4
+  license: MIT
+  url: https://queries.specterops.io

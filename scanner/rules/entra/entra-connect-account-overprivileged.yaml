@@ -1,0 +1,23 @@
+id: entra-connect-account-overprivileged
+name: Entra Connect accounts in Domain Admins or Enterprise Admins
+kind: alert
+severity: high
+category: Entra
+platforms:
+- ad
+description: 'The Entra Connect (Azure AD Connect) AD account, MSOL_..., is a member of Domain Admins or Enterprise
+  Admins: it needs only directory replication rights, and its password sits on the Entra Connect server.'
+cypher: |
+  MATCH (n:User)-[:MemberOf*1..]->(g:Group)
+  WHERE n.name STARTS WITH "MSOL_"
+  AND (g.objectid ENDS WITH "-512" OR g.objectid ENDS WITH "-519")
+  RETURN n
+  LIMIT {{max_items}}
+remediation: 'Remove the account from those groups; keep only the rights Entra Connect sets (replication, password
+  write-back if used), and treat the Entra Connect server as Tier Zero.'
+source:
+  library: BloodHound Query Library
+  name: Overprivileged Microsoft Entra Connect accounts
+  guid: 9e6e75b4-9ecc-45d4-a39b-b6427b813f0a
+  license: MIT
+  url: https://queries.specterops.io

@@ -1,0 +1,19 @@
+# EyeHound scanner. Settings and secrets: eyehound.env (copy eyehound.env.example).
+# Optional: config/eyehound.yaml and config/rules/ (examples in scanner/examples/config).
+#   docker compose run --rm eyehound scan     every finding now, in the terminal
+#   docker compose up -d                      watch: each new BloodHound analysis, changes sent to your outputs
+services:
+  eyehound:
+    build:
+      context: .
+      dockerfile: scanner/Dockerfile
+    image: eyehound-scanner:1.0.0
+    restart: unless-stopped
+    env_file: eyehound.env
+    volumes:
+      - ./config:/config:ro
+      - eyehound-data:/data                  # state, report.html, findings.csv
+    ports:
+      - "127.0.0.1:8090:8080"                # the report, when REPORT_TOKEN is set (8080 is BloodHound's)
+volumes:
+  eyehound-data:

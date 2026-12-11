@@ -1,0 +1,59 @@
+# EyeHound scanner settings: optional, copy to config/eyehound.yaml only to change something. Every key is optional;
+# the values below are the defaults. The BloodHound key and the outputs are in eyehound.env.
+
+# seconds between two checks for a new BloodHound analysis
+poll_interval: 300
+# rules we add in an update: on at once (enabled) or off until you enable them (disabled)
+new_rules: enabled
+# whole categories off, e.g. [Hygiene]
+disabled_categories: []
+# seconds one rule may run
+rule_timeout: 300
+# items one rule may return (a rule that reaches it is marked "cut" in the report)
+max_items: 5000
+
+# days after which a domain with no new data is reported as no longer collected (warning, not an alert; 0: off)
+stale_domain_days: 30
+
+# days: objects and edges not seen within them before their domain's last collection are gone from AD and left out
+# (BloodHound CE keeps them). 0: everything counts (a base purged at each collection)
+freshness_days: 7
+
+# the exposure of the attack path findings and the severity it gives
+# (scanner/REFERENCE.md, "Exposure and severity of the attack paths")
+# exposure:
+#   critical: 95          # % of the domain's enabled users and computers outside Tier Zero
+#   high: 80
+#   moderate: 40
+#   minimum: low          # below moderate
+#   session_max_age: 7    # days; 0: every session counts
+#   scope: forest         # the share of the finding's forest (domain: its domain only)
+#   timeout: 600
+
+# the report's trend curves: "exposure" (exposed accounts) or any rule id, yours too; at most 8
+# report:
+#   trends: [exposure, tier-zero-principals, kerberoastable-users, users-password-age, users-inactive]
+
+# changes to the rules we ship, by rule id: enabled, severity, params, exclude, realert_after, max_items
+# rules:
+#   computers-without-laps:
+#     enabled: false
+#   users-password-age:
+#     params: {max_days: 180}
+#   tier-zero-choke-points:
+#     realert_after: 30d
+#     exclude:
+#       - objectid: S-1-5-21-1111111111-2222222222-3333333333-1105
+#         reason: migration account, removed in Q2
+#         until: 2027-06-30
+
+# more outputs than eyehound.env allows (two webhooks, every finding at every run, closed findings...)
+# outputs:
+#   - type: webhook
+#     url_env: SECOND_WEBHOOK_URL    # a variable of eyehound.env
+#     template: "[EyeHound] {severity} {rule_name}: {text} ({environment})"
+#   - type: http
+#     url_env: XSIAM_URL
+#     token_env: XSIAM_TOKEN
+#     emit: all                      # changes (default) or all
+#     gone: true                     # also send item_gone when a finding disappears

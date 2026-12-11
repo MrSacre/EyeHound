@@ -1,0 +1,25 @@
+id: tier-zero-webclient-running
+name: Tier Zero computers with the WebClient service running
+kind: alert
+severity: moderate
+category: NTLM relay
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Tier Zero computers with the WebClient service running: an attacker can coerce an HTTP authentication
+  from them and relay it to LDAP or AD CS.'
+cypher: |
+  MATCH (c:Computer)
+  WHERE c.webclientrunning = true
+  AND (c:Tag_Tier_Zero)
+  RETURN c
+  LIMIT {{max_items}}
+remediation: Disable the WebClient service on Tier Zero computers.
+source:
+  library: BloodHound Query Library
+  name: Tier Zero computers with the WebClient running
+  guid: 27a6f917-8ed4-4e2e-9b38-41a4b6de1b14
+  license: MIT
+  url: https://queries.specterops.io

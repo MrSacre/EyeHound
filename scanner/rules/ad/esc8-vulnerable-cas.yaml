@@ -1,0 +1,27 @@
+id: esc8-vulnerable-cas
+name: Enterprise CAs open to NTLM relay (ESC8)
+kind: alert
+severity: high
+category: ADCS
+platforms:
+- ad
+requires:
+  kinds:
+  - EnterpriseCA
+description: 'Enterprise CAs with a web enrollment endpoint open to NTLM relay: a coerced domain controller authentication
+  becomes a DC certificate.'
+cypher: |
+  MATCH (n:EnterpriseCA)
+  WHERE n.hasvulnerableendpoint = true
+  RETURN n
+  LIMIT {{max_items}}
+remediation: 'Require HTTPS and set Extended Protection for Authentication to Required on the CA''s web enrollment and
+  enrollment web service (KB5005413), or turn NTLM off there, or remove web enrollment if unused.'
+references:
+- https://support.microsoft.com/en-us/topic/kb5005413-mitigating-ntlm-relay-attacks-on-active-directory-certificate-services-ad-cs-3612b773-4043-4aa9-b23d-b87910cd3429
+source:
+  library: BloodHound Query Library
+  name: ESC8-vulnerable Enterprise CAs
+  guid: 60881923-296c-4702-adf7-a4f059dc9bb8
+  license: MIT
+  url: https://queries.specterops.io

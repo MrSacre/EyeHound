@@ -1,0 +1,30 @@
+id: tier-zero-delegatable
+name: Tier Zero users not protected from delegation
+kind: alert
+severity: moderate
+category: Kerberos
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Enabled Tier Zero users neither marked sensitive nor in Protected Users: their credentials can be
+  delegated to a compromised service. The Protected Users check follows each Tier Zero user''s own memberships.'
+cypher: |
+  MATCH (m:User)
+  WHERE (m:Tag_Tier_Zero)
+  AND m.enabled = true
+  AND coalesce(m.sensitive, false) = false
+  OPTIONAL MATCH (m)-[:MemberOf*1..]->(g:Group)
+  WHERE g.objectid ENDS WITH '-525'
+  WITH m, count(g) AS protected
+  WHERE protected = 0
+  RETURN m
+  LIMIT {{max_items}}
+remediation: Add the account to Protected Users, or set 'Account is sensitive and cannot be delegated'.
+source:
+  library: BloodHound Query Library
+  name: Tier Zero accounts that can be delegated
+  guid: 4316eaf1-6af0-4879-8f55-ac2633a711c3
+  license: MIT
+  url: https://queries.specterops.io

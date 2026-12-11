@@ -1,0 +1,5 @@
+# LF everywhere, also on Windows checkouts: build.py pastes sources into dist/ and must give the same files
+* text=auto eol=lf
+*.png binary
+*.zip binary
+*.tgz binary

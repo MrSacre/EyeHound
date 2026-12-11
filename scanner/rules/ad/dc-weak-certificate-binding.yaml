@@ -1,0 +1,27 @@
+id: dc-weak-certificate-binding
+name: Domain controllers with weak certificate binding
+kind: alert
+severity: high
+category: ADCS
+platforms:
+- ad
+description: 'Domain controllers whose StrongCertificateBindingEnforcement is 0 or 1: Kerberos accepts weak certificate
+  mappings, so a certificate can be mapped to another account (ESC9, ESC6, Certifried). Since the September
+  2025 updates Windows ignores this value and enforces strong mapping: a DC listed here may only be out of
+  date, or only carry an old value.'
+cypher: |
+  MATCH (s:Computer)-[:DCFor]->(:Domain)
+  WHERE s.strongcertificatebindingenforcementraw = 0
+  OR s.strongcertificatebindingenforcementraw = 1
+  RETURN s
+  LIMIT {{max_items}}
+remediation: Install the current Windows updates on the domain controller (Full Enforcement mode, KB5014754), then
+  remove the StrongCertificateBindingEnforcement value from its registry.
+references:
+- https://support.microsoft.com/en-us/topic/kb5014754-certificate-based-authentication-changes-on-windows-domain-controllers-ad2c23b0-15d8-4340-a468-4d4f3b188f16
+source:
+  library: BloodHound Query Library
+  name: Domain controllers with weak certificate binding enabled
+  guid: a2444d99-10b5-412d-8fea-4b063cfddd2c
+  license: MIT
+  url: https://queries.specterops.io

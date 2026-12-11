@@ -1,0 +1,26 @@
+id: unconstrained-delegation-non-tier-zero
+name: Non-Tier Zero accounts with unconstrained delegation
+kind: alert
+severity: high
+category: Kerberos
+platforms:
+- ad
+requires:
+  kinds:
+  - Tag_Tier_Zero
+description: 'Accounts outside Tier Zero trusted for unconstrained delegation: compromising one gives the TGT of
+  whoever authenticates to it, domain controllers included (coercion).'
+cypher: |
+  MATCH (n:Base)
+  WHERE n.unconstraineddelegation = true
+  AND NOT (n:Tag_Tier_Zero)
+  RETURN n
+  LIMIT {{max_items}}
+remediation: 'Set the account to ''Trust this computer for delegation to specified services only'' (constrained
+  delegation), or treat the host as Tier Zero.'
+source:
+  library: BloodHound Query Library
+  name: Non-Tier Zero account with unconstrained delegation
+  guid: e7e9a927-3f34-42c7-b921-d8bcf626011e
+  license: MIT
+  url: https://queries.specterops.io

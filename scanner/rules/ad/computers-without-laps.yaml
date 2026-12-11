@@ -1,0 +1,19 @@
+id: computers-without-laps
+name: Enabled computers without LAPS
+kind: posture
+items: counts
+severity: low
+category: Hygiene
+platforms:
+- ad
+description: 'Enabled computers that are not domain controllers and have no LAPS: a shared local admin password
+  is likely. Non-Windows computers show too.'
+cypher: |
+  MATCH (n:Computer)
+  WHERE n.enabled = true
+  AND n.haslaps = false
+  AND NOT COALESCE(n.isdc, false) = true
+  AND {{fresh_node}}
+  RETURN n.domain AS environment, count(n) AS count
+remediation: 'Deploy Windows LAPS (built into Windows since April 2023) by GPO or Intune: each computer gets its own local administrator
+  password, rotated. Non-Windows computers need their own rotation, or an exclude.'

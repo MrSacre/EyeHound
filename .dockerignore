@@ -1,0 +1,10 @@
+# only eyehound.py and scanner/ go into the image
+.git
+sample
+dist
+tests
+collector
+integrations
+config
+eyehound.env
+**/__pycache__
